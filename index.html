@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistemas Digitales I - Capítulo 6: Codificadores y Decodificadores</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            scroll-behavior: smooth;
+            background-color: #f8fafc;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .nav-link {
+            border-left: 4px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .nav-link.active {
+            background: #eff6ff;
+            border-left-color: #2563eb;
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        /* 7-Segment Display Styles */
+        .segment {
+            fill: #e2e8f0;
+            transition: fill 0.2s;
+        }
+        .segment.on { fill: #ef4444; filter: drop-shadow(0 0 4px #ef4444); }
+
+        /* MUX Path visualization */
+        .path-line {
+            stroke: #cbd5e1;
+            stroke-width: 2;
+            transition: all 0.3s;
+        }
+        .path-active { stroke: #2563eb; stroke-width: 4; }
+
+        .chip-gradient {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Sidebar Navigation -->
+    <aside class="fixed left-0 top-0 h-screen w-72 bg-white border-r hidden xl:flex flex-col z-50">
+        <div class="p-8 border-b">
+            <h1 class="text-xl font-extrabold text-blue-600 flex items-center gap-2 italic">
+                <i class="fas fa-microchip"></i> DIGITAL-I
+            </h1>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Capítulo 6: Cod/Dec</p>
+        </div>
+        <nav class="flex-1 overflow-y-auto py-6 custom-scrollbar">
+            <div class="px-4 space-y-1">
+                <a href="#generalidades" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                    <i class="fas fa-info-circle w-5"></i> 6.1 Generalidades
+                </a>
+                <a href="#familias" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                    <i class="fas fa-microchip w-5"></i> 6.2 - 6.4 Familias TTL/CMOS
+                </a>
+                <a href="#decodificadores" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                    <i class="fas fa-braille w-5"></i> 6.5 Cod/Decodificadores
+                </a>
+                <a href="#mux" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                    <i class="fas fa-random w-5"></i> 6.6 Mux y Demux
+                </a>
+                <a href="#comparadores" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 font-semibold text-sm hover:bg-slate-50">
+                    <i class="fas fa-equals w-5"></i> 6.7 Análisis Comparadores
+                </a>
+            </div>
+            <div class="mt-12 px-8">
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg">
+                    <p class="text-[10px] font-bold uppercase opacity-80 mb-2">Proyecto Final</p>
+                    <p class="text-xs font-medium">Usa el 74LS47 para visualizar contadores en displays físicos.</p>
+                </div>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="xl:ml-72 p-6 md:p-12 lg:p-16">
+        
+        <!-- Hero Section -->
+        <header class="max-w-5xl mb-20">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold uppercase mb-6">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                </span>
+                Rutas de Datos y Familias Lógicas
+            </div>
+            <h1 class="text-5xl md:text-7xl font-extrabold text-slate-900 mb-8 tracking-tight">Codificadores y Decodificadores</h1>
+            <p class="text-xl text-slate-500 leading-relaxed max-w-3xl">
+                En esta unidad exploraremos cómo los sistemas digitales enrutan la información, la traducen para interfaces humanas y cómo las diferentes tecnologías físicas (TTL y CMOS) definen el rendimiento del hardware.
+            </p>
+        </header>
+
+        <!-- 6.1 Generalidades -->
+        <section id="generalidades" class="mb-24 scroll-mt-20">
+            <div class="flex items-center gap-4 mb-10">
+                <h2 class="text-3xl font-bold">6.1 Generalidades</h2>
+                <div class="h-px bg-slate-200 flex-grow"></div>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-12">
+                <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100">
+                    <p class="text-slate-600 leading-relaxed mb-6">
+                        Los codificadores y decodificadores son circuitos combinacionales que cambian la representación de la información. Un **Codificador** toma múltiples entradas y genera un código a la salida, mientras que un **Decodificador** detecta la presencia de una combinación específica de bits de entrada.
+                    </p>
+                    <div class="flex gap-4">
+                        <div class="p-4 bg-blue-50 rounded-2xl flex-1">
+                            <span class="block font-bold text-blue-700 mb-1">Codificación</span>
+                            <small class="text-slate-500 italic">2<sup>n</sup> Entradas → n Salidas</small>
+                        </div>
+                        <div class="p-4 bg-indigo-50 rounded-2xl flex-1">
+                            <span class="block font-bold text-indigo-700 mb-1">Decodificación</span>
+                            <small class="text-slate-500 italic">n Entradas → 2<sup>n</sup> Salidas</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-center">
+                    
+                </div>
+            </div>
+        </section>
+
+        <!-- 6.2 - 6.4 Familias Lógicas -->
+        <section id="familias" class="mb-24 scroll-mt-20">
+            <div class="flex items-center gap-4 mb-10">
+                <h2 class="text-3xl font-bold text-slate-800">6.2 - 6.4 Familia TTL y CMOS</h2>
+                <div class="h-px bg-slate-200 flex-grow"></div>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- TTL Card -->
+                <div class="chip-gradient p-8 rounded-[2.5rem] text-white shadow-2xl relative overflow-hidden group">
+                    <div class="relative z-10">
+                        <div class="flex justify-between items-start mb-6">
+                            <h3 class="text-2xl font-bold">La Familia TTL</h3>
+                            <span class="bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Transistor-Transistor Logic</span>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-6">Basada en transistores bipolares (BJT). Es la familia estándar para el aprendizaje por su robustez y compatibilidad con 5V.</p>
+                        <ul class="space-y-3">
+                            <li class="flex items-center gap-3 text-sm"><i class="fas fa-check-circle text-blue-400"></i> Serie 74 (Estándar), 74LS (Low Power Schottky)</li>
+                            <li class="flex items-center gap-3 text-sm"><i class="fas fa-check-circle text-blue-400"></i> Alimentación estricta de 5V ± 0.25V</li>
+                            <li class="flex items-center gap-3 text-sm"><i class="fas fa-check-circle text-blue-400"></i> Alta velocidad, mayor consumo de corriente</li>
+                        </ul>
+                    </div>
+                    <i class="fas fa-bolt absolute -bottom-10 -right-10 text-[12rem] text-white/5 group-hover:text-blue-500/10 transition-colors"></i>
+                </div>
+
+                <!-- CMOS Card -->
+                <div class="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-xl relative overflow-hidden group">
+                    <div class="relative z-10">
+                        <div class="flex justify-between items-start mb-6">
+                            <h3 class="text-2xl font-bold text-slate-800">La Familia CMOS</h3>
+                            <span class="bg-emerald-100 text-emerald-600 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Complementary MOS</span>
+                        </div>
+                        <p class="text-slate-500 text-sm mb-6">Utiliza transistores MOSFET. Es la tecnología dominante en microprocesadores actuales por su mínimo consumo.</p>
+                        <ul class="space-y-3">
+                            <li class="flex items-center gap-3 text-sm"><i class="fas fa-check-circle text-emerald-500"></i> Serie 4000 y 74HC/HCT</li>
+                            <li class="flex items-center gap-3 text-sm"><i class="fas fa-check-circle text-emerald-500"></i> Rango amplio de voltaje (3V a 15V)</li>
+                            <li class="flex items-center gap-3 text-sm"><i class="fas fa-check-circle text-emerald-500"></i> Sensible a la estática (ESD)</li>
+                        </ul>
+                    </div>
+                    <i class="fas fa-leaf absolute -bottom-10 -right-10 text-[12rem] text-emerald-50/50"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6.5 Análisis Cod/Decodificadores Interactivo -->
+        <section id="decodificadores" class="mb-24 scroll-mt-20">
+            <div class="flex items-center gap-4 mb-10">
+                <h2 class="text-3xl font-bold">6.5 Decodificadores (74LS47)</h2>
+                <div class="h-px bg-slate-200 flex-grow"></div>
+            </div>
+
+            <div class="glass-card p-10 rounded-[3rem] shadow-xl border-2 border-blue-50">
+                <div class="grid lg:grid-cols-2 gap-16 items-center">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-4">Simulador BCD a 7 Segmentos</h3>
+                        <p class="text-slate-600 mb-8 text-sm">El decodificador toma 4 bits de entrada (BCD) y activa los segmentos correspondientes para visualizar un dígito decimal. Prueba cambiando los niveles lógicos.</p>
+                        
+                        <!-- Inputs Grid -->
+                        <div class="grid grid-cols-4 gap-4 mb-8">
+                            <div class="text-center">
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-2">D (8)</label>
+                                <button onclick="toggleBit(3)" id="bit3" class="w-12 h-12 rounded-xl bg-slate-100 border-2 border-slate-200 font-bold hover:border-blue-400 transition-all">0</button>
+                            </div>
+                            <div class="text-center">
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-2">C (4)</label>
+                                <button onclick="toggleBit(2)" id="bit2" class="w-12 h-12 rounded-xl bg-slate-100 border-2 border-slate-200 font-bold hover:border-blue-400 transition-all">0</button>
+                            </div>
+                            <div class="text-center">
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-2">B (2)</label>
+                                <button onclick="toggleBit(1)" id="bit1" class="w-12 h-12 rounded-xl bg-slate-100 border-2 border-slate-200 font-bold hover:border-blue-400 transition-all">0</button>
+                            </div>
+                            <div class="text-center">
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-2">A (1)</label>
+                                <button onclick="toggleBit(0)" id="bit0" class="w-12 h-12 rounded-xl bg-slate-100 border-2 border-slate-200 font-bold hover:border-blue-400 transition-all">0</button>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-slate-900 rounded-2xl text-white">
+                            <div class="flex justify-between items-center px-2">
+                                <span class="text-xs text-slate-400">Valor Decimal:</span>
+                                <span class="text-2xl font-black text-blue-400" id="decimalValue">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Display Visual -->
+                    <div class="flex justify-center bg-slate-50 p-12 rounded-3xl border-2 border-dashed border-slate-200 relative">
+                        <svg viewBox="0 0 100 160" class="w-48 h-auto">
+                            <!-- Segment a -->
+                            <path id="seg-a" class="segment" d="M20 10 L80 10 L75 18 L25 18 Z" />
+                            <!-- Segment b -->
+                            <path id="seg-b" class="segment" d="M82 12 L82 78 L74 73 L74 20 Z" />
+                            <!-- Segment c -->
+                            <path id="seg-c" class="segment" d="M82 82 L82 148 L74 140 L74 87 Z" />
+                            <!-- Segment d -->
+                            <path id="seg-d" class="segment" d="M20 150 L80 150 L75 142 L25 142 Z" />
+                            <!-- Segment e -->
+                            <path id="seg-e" class="segment" d="M18 82 L18 148 L26 140 L26 87 Z" />
+                            <!-- Segment f -->
+                            <path id="seg-f" class="segment" d="M18 12 L18 78 L26 73 L26 20 Z" />
+                            <!-- Segment g -->
+                            <path id="seg-g" class="segment" d="M22 80 L78 80 L73 85 L27 85 L22 80 Z" />
+                        </svg>
+                        <div class="absolute bottom-4 right-4 text-[10px] font-bold text-slate-300">7-SEGMENT C.A.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6.6 Multiplexores y Demultiplexores -->
+        <section id="mux" class="mb-24 scroll-mt-20">
+            <div class="flex items-center gap-4 mb-10">
+                <h2 class="text-3xl font-bold">6.6 Multiplexores y Demultiplexores</h2>
+                <div class="h-px bg-slate-200 flex-grow"></div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- MUX Concept -->
+                <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                    <h3 class="text-xl font-bold mb-6 flex items-center gap-3">
+                        <i class="fas fa-random text-blue-500"></i> Multiplexor (Selector)
+                    </h3>
+                    <p class="text-sm text-slate-600 mb-8">Selecciona una de varias entradas de datos y la dirige a una sola salida. Es como un interruptor giratorio electrónico.</p>
+                    
+                    <div class="p-6 bg-slate-50 rounded-2xl border-2 border-slate-100">
+                        <div class="flex items-center gap-4 mb-6">
+                            <label class="text-xs font-bold text-slate-400">Selector (S):</label>
+                            <input type="range" id="muxSelector" min="0" max="3" step="1" value="0" class="flex-grow accent-blue-600" oninput="updateMux()">
+                            <span class="mono font-bold text-blue-600" id="muxSelVal">S=00</span>
+                        </div>
+                        <div class="flex flex-col gap-2 relative">
+                            <div class="flex justify-between p-2 rounded bg-white border border-slate-200 transition-all" id="input0"><span>D0</span> <i class="fas fa-arrow-right opacity-0 transition-opacity"></i></div>
+                            <div class="flex justify-between p-2 rounded bg-white border border-slate-200 transition-all" id="input1"><span>D1</span> <i class="fas fa-arrow-right opacity-0 transition-opacity"></i></div>
+                            <div class="flex justify-between p-2 rounded bg-white border border-slate-200 transition-all" id="input2"><span>D2</span> <i class="fas fa-arrow-right opacity-0 transition-opacity"></i></div>
+                            <div class="flex justify-between p-2 rounded bg-white border border-slate-200 transition-all" id="input3"><span>D3</span> <i class="fas fa-arrow-right opacity-0 transition-opacity"></i></div>
+                            
+                            <!-- Multiplexer Visualization -->
+                            <div class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 w-10 h-20 bg-blue-600 rounded-lg flex items-center justify-center text-white text-[10px] font-bold rotate-90 origin-center">MUX 4:1</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DEMUX Concept -->
+                <div class="bg-slate-900 text-white p-8 rounded-3xl shadow-xl flex flex-col justify-between relative overflow-hidden">
+                    <div class="relative z-10">
+                        <h3 class="text-xl font-bold mb-6 flex items-center gap-3">
+                            <i class="fas fa-share-alt text-indigo-400"></i> Demultiplexor (Distribuidor)
+                        </h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-6">Realiza la operación inversa: toma una sola entrada y la distribuye a una de las varias salidas posibles según el código del selector.</p>
+                        
+                        <div class="bg-white/5 border border-white/10 p-4 rounded-xl space-y-3">
+                            <div class="flex justify-between text-xs"><span>Control de Rutas</span> <span class="text-indigo-400">Optimizado</span></div>
+                            <div class="flex justify-between text-xs"><span>Ancho de Banda</span> <span class="text-indigo-400">Compartido</span></div>
+                        </div>
+                    </div>
+                    <i class="fas fa-microchip absolute -bottom-10 -right-10 text-9xl text-white/5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6.7 Análisis de Comparadores -->
+        <section id="comparadores" class="mb-24 scroll-mt-20">
+            <div class="flex items-center gap-4 mb-10">
+                <h2 class="text-3xl font-bold">6.7 Análisis de Comparadores</h2>
+                <div class="h-px bg-slate-200 flex-grow"></div>
+            </div>
+            
+            <div class="bg-white p-10 rounded-3xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col md:flex-row gap-12 items-center">
+                    <div class="md:w-1/2">
+                        <p class="text-slate-600 mb-6">Un comparador de magnitud examina dos números binarios (A y B) para determinar su relación relativa. Genera tres salidas posibles:</p>
+                        <div class="space-y-4">
+                            <div id="comp-gt" class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center transition-all">
+                                <span class="font-bold">A > B</span>
+                                <i class="fas fa-circle-check text-slate-300 transition-colors"></i>
+                            </div>
+                            <div id="comp-eq" class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center transition-all">
+                                <span class="font-bold">A = B</span>
+                                <i class="fas fa-circle-check text-slate-300 transition-colors"></i>
+                            </div>
+                            <div id="comp-lt" class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center transition-all">
+                                <span class="font-bold">A < B</span>
+                                <i class="fas fa-circle-check text-slate-300 transition-colors"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="md:w-1/2 p-8 bg-blue-600 rounded-3xl text-white text-center">
+                        <h4 class="text-lg font-bold mb-6">Simulador de Comparador de 2 Bits</h4>
+                        <div class="flex justify-around mb-8">
+                            <div>
+                                <label class="text-[10px] font-bold block mb-2 opacity-70">Número A</label>
+                                <input type="number" id="numA" min="0" max="3" value="0" class="w-20 bg-white/20 border border-white/40 rounded-xl p-3 font-black text-2xl outline-none" oninput="updateComparator()">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold block mb-2 opacity-70">Número B</label>
+                                <input type="number" id="numB" min="0" max="3" value="0" class="w-20 bg-white/20 border border-white/40 rounded-xl p-3 font-black text-2xl outline-none" oninput="updateComparator()">
+                            </div>
+                        </div>
+                        <p class="text-xs text-blue-100 italic">"Esencial en sistemas de control de temperatura y aforo."</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="mt-20 border-t border-slate-200 pt-10 pb-10 flex flex-col md:flex-row justify-between items-center text-slate-400 text-sm gap-4">
+            <p>&copy; 2025 Ingeniería de Sistemas - Sistemas Digitales I</p>
+            <div class="flex gap-6">
+                <a href="#" class="hover:text-blue-600 transition">Microcontroladores</a>
+                <a href="#" class="hover:text-blue-600 transition">Laboratorio UPDS</a>
+                <a href="#" class="hover:text-blue-600 transition">Sistemas II</a>
+            </div>
+        </footer>
+
+    </main>
+
+    <script>
+        // --- 6.5 Decodificador 7-Segmentos Logic ---
+        let bcdInputs = [0, 0, 0, 0];
+        
+        const segmentsMap = {
+            0: [1, 1, 1, 1, 1, 1, 0], // a, b, c, d, e, f, g
+            1: [0, 1, 1, 0, 0, 0, 0],
+            2: [1, 1, 0, 1, 1, 0, 1],
+            3: [1, 1, 1, 1, 0, 0, 1],
+            4: [0, 1, 1, 0, 0, 1, 1],
+            5: [1, 0, 1, 1, 0, 1, 1],
+            6: [1, 0, 1, 1, 1, 1, 1],
+            7: [1, 1, 1, 0, 0, 0, 0],
+            8: [1, 1, 1, 1, 1, 1, 1],
+            9: [1, 1, 1, 1, 0, 1, 1]
+        };
+
+        function toggleBit(idx) {
+            bcdInputs[idx] = bcdInputs[idx] === 0 ? 1 : 0;
+            updateDecoder();
+        }
+
+        function updateDecoder() {
+            // Update Buttons UI
+            for(let i=0; i<4; i++) {
+                const btn = document.getElementById(`bit${i}`);
+                btn.innerText = bcdInputs[i];
+                btn.className = bcdInputs[i] ? 
+                    "w-12 h-12 rounded-xl bg-blue-600 border-2 border-blue-400 text-white font-bold transition-all shadow-lg" : 
+                    "w-12 h-12 rounded-xl bg-slate-100 border-2 border-slate-200 font-bold hover:border-blue-400 transition-all";
+            }
+
+            // Calculate Decimal
+            const val = bcdInputs[3]*8 + bcdInputs[2]*4 + bcdInputs[1]*2 + bcdInputs[0]*1;
+            document.getElementById('decimalValue').innerText = val;
+
+            // Update Segments
+            const segments = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+            const states = segmentsMap[val] || [0, 0, 0, 0, 0, 0, 0];
+
+            segments.forEach((s, idx) => {
+                const el = document.getElementById(`seg-${s}`);
+                if(states[idx]) el.classList.add('on');
+                else el.classList.remove('on');
+            });
+        }
+
+        // --- 6.6 Multiplexer Logic ---
+        function updateMux() {
+            const sel = document.getElementById('muxSelector').value;
+            const binarySel = parseInt(sel).toString(2).padStart(2, '0');
+            document.getElementById('muxSelVal').innerText = `S=${binarySel}`;
+
+            for(let i=0; i<4; i++) {
+                const el = document.getElementById(`input${i}`);
+                const arrow = el.querySelector('i');
+                if(i == sel) {
+                    el.className = "flex justify-between p-2 rounded bg-blue-50 border-blue-200 text-blue-700 font-bold translate-x-2 transition-all shadow-sm";
+                    arrow.className = "fas fa-arrow-right opacity-100";
+                } else {
+                    el.className = "flex justify-between p-2 rounded bg-white border border-slate-200 transition-all opacity-40";
+                    arrow.className = "fas fa-arrow-right opacity-0";
+                }
+            }
+        }
+
+        // --- 6.7 Comparator Logic ---
+        function updateComparator() {
+            const A = parseInt(document.getElementById('numA').value);
+            const B = parseInt(document.getElementById('numB').value);
+            
+            // UI Resets
+            ['gt', 'eq', 'lt'].forEach(id => {
+                const el = document.getElementById(`comp-${id}`);
+                el.className = "p-4 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center transition-all";
+                el.querySelector('i').className = "fas fa-circle-check text-slate-300 transition-colors";
+            });
+
+            let target = "";
+            if (A > B) target = "gt";
+            else if (A === B) target = "eq";
+            else target = "lt";
+
+            const active = document.getElementById(`comp-${target}`);
+            active.className = "p-4 bg-blue-50 rounded-xl border-blue-300 flex justify-between items-center transition-all translate-x-4 shadow-sm text-blue-700 font-bold";
+            active.querySelector('i').className = "fas fa-circle-check text-blue-500 transition-colors";
+        }
+
+        // Navigation Active State Highlighting
+        window.addEventListener('scroll', () => {
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            let current = "";
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 150) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // Initialize All
+        updateDecoder();
+        updateMux();
+        updateComparator();
+    </script>
+</body>
+</html>
